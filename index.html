@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Gemini Arcade</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='12' width='56' height='40' rx='10' fill='%231a0328' stroke='%23ff00ff' stroke-width='4'/%3E%3Ccircle cx='20' cy='32' r='7' fill='%23ffdd00' stroke='%2300f0ff' stroke-width='3'/%3E%3Ccircle cx='44' cy='32' r='7' fill='%23ff00ff' stroke='%23ffdd00' stroke-width='3'/%3E%3Crect x='28' y='44' width='8' height='6' rx='2' fill='%2300f0ff' stroke='%23ffdd00' stroke-width='2'/%3E%3C/svg%3E">
+  <style>
+    body {
+      background: radial-gradient(ellipse at 60% 20%, #2d0b4e 0%, #1a0328 80%);
+      font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .arcade-card {
+      width: 160px;
+      height: 180px;
+      min-width: 160px;
+      min-height: 180px;
+      max-width: 160px;
+      max-height: 180px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(30,0,60,0.92);
+      border-radius: 1.5rem;
+      box-shadow: 0 0 32px 0 #00f0ff55, 0 0 0 4px #ff00ff33;
+      border: 2px solid #ffdd00;
+      transition: 
+        transform 0.18s cubic-bezier(.4,2,.6,1), 
+        box-shadow 0.18s, 
+        filter 0.18s;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      will-change: transform, box-shadow, filter;
+      position: relative;
+    }
+    .arcade-card:hover, .arcade-card.active {
+      transform: translateZ(60px) scale(1.13) rotateX(8deg) rotateY(-8deg);
+      box-shadow: 0 0 64px 0 #00f0ffcc, 0 0 0 8px #ff00ff88;
+      filter: brightness(1.2) drop-shadow(0 0 12px #ffdd00cc);
+      z-index: 2;
+    }
+    .arcade-icon {
+      font-size: 3rem;
+      margin-bottom: 0.5rem;
+      text-shadow: 0 0 16px #ffdd00, 0 0 8px #00f0ff;
+      user-select: none;
+    }
+    .arcade-label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffdd00;
+      text-shadow: 0 0 8px #ff00ff;
+    }
+    .glow-btn {
+      background: linear-gradient(90deg,#fbbf24,#818cf8,#f472b6);
+      color: #fff;
+      box-shadow: 0 2px 16px 0 #ff00ff55;
+      border-radius: 1.5rem;
+      font-weight: 700;
+      font-size: 1.2rem;
+      padding: 0.75rem 2.5rem;
+      border: none;
+      outline: none;
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    .glow-btn:hover {
+      background: linear-gradient(90deg,#ff00ff,#00f0ff,#ffdd00);
+      box-shadow: 0 2px 32px 0 #00f0ff88;
+    }
+    .neon-title {
+      color: #ffdd00;
+      text-shadow:
+        0 0 12px #ffdd00,
+        0 0 24px #ff00ff,
+        0 0 32px #00f0ff,
+        0 0 48px #ff00ff,
+        0 0 64px #ffdd00;
+      letter-spacing: 0.04em;
+      filter: brightness(1.3) saturate(1.5);
+      animation: neon-flicker 2.2s infinite alternate;
+    }
+    @keyframes neon-flicker {
+      0%, 100% { opacity: 1; filter: brightness(1.3) saturate(1.5); }
+      92% { opacity: 0.85; filter: brightness(1.1) saturate(1.2); }
+      95% { opacity: 0.7; filter: brightness(0.8) saturate(0.8); }
+      97% { opacity: 1; filter: brightness(1.5) saturate(2); }
+    }
+    /* --- RPS --- */
+    .choice-card {
+      background: rgba(30, 0, 60, 0.85);
+      border-radius: 1.5rem;
+      box-shadow: 0 0 32px 0 #00f0ff55, 0 0 0 4px #ff00ff33;
+      border: 2px solid #ffdd00;
+      transition: 
+        transform 0.18s cubic-bezier(.4,2,.6,1), 
+        box-shadow 0.18s, 
+        filter 0.18s;
+      transform-style: preserve-3d;
+      cursor: pointer;
+      will-change: transform, box-shadow, filter;
+      position: relative;
+    }
+    .choice-card:hover, .choice-card.active {
+      transform: translateZ(60px) scale(1.13) rotateX(8deg) rotateY(-8deg);
+      box-shadow: 0 0 64px 0 #00f0ffcc, 0 0 0 8px #ff00ff88;
+      filter: brightness(1.2) drop-shadow(0 0 12px #ffdd00cc);
+      z-index: 2;
+    }
+    .choice-card.faded {
+      opacity: 0.3;
+      filter: blur(1.5px) grayscale(0.7);
+      pointer-events: none;
+    }
+    .choice-emoji {
+      font-size: 4rem;
+      text-shadow: 0 0 16px #ffdd00, 0 0 8px #00f0ff;
+      user-select: none;
+    }
+    .choice-label {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #ffdd00;
+      text-shadow: 0 0 8px #ff00ff;
+    }
+    .pop-bounce {
+      animation: pop-bounce 0.4s cubic-bezier(.4,2,.6,1);
+    }
+    @keyframes pop-bounce {
+      0% { transform: scale(1) translateZ(0); }
+      50% { transform: scale(1.25) translateZ(80px); }
+      100% { transform: scale(1) translateZ(0); }
+    }
+    .result-flash {
+      animation: result-flash 0.7s cubic-bezier(.4,2,.6,1);
+    }
+    @keyframes result-flash {
+      0% { opacity: 0; transform: scale(0.7);}
+      60% { opacity: 1; transform: scale(1.2);}
+      100% { opacity: 1; transform: scale(1);}
+    }
+    .result-win {
+      color: #ffdd00;
+      text-shadow: 0 0 24px #ffdd00, 0 0 8px #00f0ff;
+    }
+    .result-lose {
+      color: #ff00ff;
+      text-shadow: 0 0 24px #ff00ff, 0 0 8px #00f0ff;
+    }
+    .result-tie {
+      color: #00f0ff;
+      text-shadow: 0 0 24px #00f0ff, 0 0 8px #ffdd00;
+    }
+    .confetti {
+      position: absolute;
+      pointer-events: none;
+      z-index: 99;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      opacity: 0.85;
+      animation: confetti-fall 1.2s linear forwards;
+    }
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) scale(1) rotate(0deg);}
+      80% { opacity: 1;}
+      100% { transform: translateY(350px) scale(0.7) rotate(360deg); opacity: 0;}
+    }
+    /* --- TicTacToe --- */
+    .ttt-board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 0.7rem;
+      width: 320px;
+      max-width: 90vw;
+      margin: 0 auto;
+      margin-bottom: 2rem;
+    }
+    .ttt-cell {
+      background: rgba(30,0,60,0.85);
+      border-radius: 1rem;
+      min-width: 80px;
+      min-height: 80px;
+      aspect-ratio: 1/1;
+      font-size: 2.5rem;
+      color: #ffdd00;
+      box-shadow: 0 0 16px #00f0ff55;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: 700;
+      transition: box-shadow 0.2s, background 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .ttt-cell.x {
+      color: #00f0ff;
+      text-shadow: 0 0 12px #00f0ff, 0 0 8px #ff00ff;
+      animation: ttt-pop 0.3s;
+    }
+    .ttt-cell.o {
+      color: #ff00ff;
+      text-shadow: 0 0 12px #ff00ff, 0 0 8px #ffdd00;
+      animation: ttt-pop 0.3s;
+    }
+    @keyframes ttt-pop {
+      0% { transform: scale(0.5); opacity: 0.2;}
+      80% { transform: scale(1.2);}
+      100% { transform: scale(1); opacity: 1;}
+    }
+    .ttt-cell.winner {
+      background: linear-gradient(90deg,#ffdd00,#00f0ff,#ff00ff);
+      box-shadow: 0 0 32px #ffdd00, 0 0 16px #00f0ff;
+      color: #fff;
+      animation: ttt-win-glow 1.2s infinite alternate;
+    }
+    @keyframes ttt-win-glow {
+      0% { filter: brightness(1.2);}
+      100% { filter: brightness(1.7);}
+    }
+    .ttt-win-line {
+      position: absolute;
+      background: linear-gradient(90deg,#ffdd00,#00f0ff,#ff00ff);
+      border-radius: 8px;
+      z-index: 10;
+      pointer-events: none;
+      animation: ttt-line-draw 0.6s cubic-bezier(.4,2,.6,1);
+    }
+    @keyframes ttt-line-draw {
+      0% { width: 0; height: 0; opacity: 0.2;}
+      80% { opacity: 1;}
+      100% { opacity: 1;}
+    }
+    /* --- Simon Says --- */
+    .simon-btn {
+      width: 110px;
+      height: 110px;
+      border-radius: 1.5rem;
+      margin: 1rem;
+      box-shadow: 0 0 32px 0 #fff3, 0 0 0 4px #fff2;
+      border: 2px solid #fff4;
+      transition: filter 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      position: relative;
+      background: #222;
+    }
+    .simon-btn.green { background: #00ff99; box-shadow: 0 0 32px #00ff99aa; }
+    .simon-btn.red { background: #ff0055; box-shadow: 0 0 32px #ff0055aa; }
+    .simon-btn.blue { background: #00cfff; box-shadow: 0 0 32px #00cfffaa; }
+    .simon-btn.yellow { background: #ffe600; box-shadow: 0 0 32px #ffe600aa; }
+    .simon-btn.glow {
+      filter: brightness(2.2) saturate(2.5) drop-shadow(0 0 24px #fff);
+      animation: simon-glow 0.4s;
+    }
+    @keyframes simon-glow {
+      0% { filter: brightness(1) saturate(1);}
+      50% { filter: brightness(2.2) saturate(2.5);}
+      100% { filter: brightness(1) saturate(1);}
+    }
+    /* Responsive tweaks */
+    @media (max-width: 600px) {
+      .ttt-board { width: 98vw; min-width: 0; }
+      .ttt-cell { min-width: 60px; min-height: 60px; font-size: 1.5rem;}
+      .simon-btn { width: 70px; height: 70px; font-size: 1.3rem;}
+      .arcade-card { width: 100px; height: 110px; min-width: 100px; min-height: 110px; max-width: 100px; max-height: 110px; }
+    }
+  </style>
+</head>
+<body class="font-sans text-white">
+  <div class="min-h-screen flex flex-col justify-center items-center text-center p-4">
+    <!-- Main Menu -->
+    <div id="main-menu">
+      <h1 class="text-5xl md:text-7xl font-extrabold mb-10 neon-title">Gemini Arcade</h1>
+      <div class="flex flex-col md:flex-row justify-center items-center gap-8 md:gap-12">
+        <div class="arcade-card" data-game="rps">
+          <div class="arcade-icon">✊</div>
+          <div class="arcade-label">Rock-Paper-Scissors</div>
+        </div>
+        <div class="arcade-card" data-game="tictactoe">
+          <div class="arcade-icon">❌⭕</div>
+          <div class="arcade-label">Tic-Tac-Toe</div>
+        </div>
+        <div class="arcade-card" data-game="simonsays">
+          <div class="arcade-icon">🟩🟥🟦🟨</div>
+          <div class="arcade-label">Simon Says</div>
+        </div>
+      </div>
+    </div>
+    <!-- Rock-Paper-Scissors Game -->
+    <div id="rps-game" class="hidden w-full max-w-2xl mx-auto">
+      <h2 class="text-4xl font-extrabold mb-4 neon-title">Rock-Paper-Scissors</h2>
+      <div class="flex space-x-8 text-2xl font-bold mb-8 justify-center">
+        <div>Player: <span id="rps-player-score">0</span></div>
+        <div>Computer: <span id="rps-computer-score">0</span></div>
+      </div>
+      <div id="rps-choices-container" class="flex justify-center space-x-6 perspective-3d mb-8"></div>
+      <div id="rps-result-display" class="mt-8 text-4xl font-bold transition-opacity duration-300"></div>
+      <button id="rps-play-again-btn" class="mt-8 glow-btn hidden">Play Again</button>
+      <button class="mt-8 glow-btn" id="rps-back-btn">Back to Arcade</button>
+      <div id="rps-confetti-container" class="absolute inset-0 pointer-events-none"></div>
+    </div>
+    <!-- Tic-Tac-Toe Game -->
+    <div id="tictactoe-game" class="hidden w-full max-w-2xl mx-auto">
+      <h2 class="text-4xl font-extrabold mb-4 neon-title">Tic-Tac-Toe</h2>
+      <div id="ttt-mode-select" class="mb-6 flex flex-col md:flex-row justify-center items-center gap-4">
+        <button id="ttt-mode-1p" class="glow-btn">1 Player (vs Computer)</button>
+        <button id="ttt-mode-2p" class="glow-btn">2 Player</button>
+      </div>
+      <div id="ttt-status" class="mb-4 text-2xl font-bold"></div>
+      <div id="ttt-board" class="ttt-board"></div>
+      <button id="ttt-play-again-btn" class="mt-8 glow-btn hidden">Play Again</button>
+      <button class="mt-8 glow-btn" id="ttt-back-btn">Back to Arcade</button>
+    </div>
+    <!-- Simon Says Game -->
+    <div id="simon-says-game" class="hidden w-full max-w-2xl mx-auto">
+      <h2 class="text-4xl font-extrabold mb-4 neon-title">Simon Says</h2>
+      <div id="simon-status" class="mb-4 text-2xl font-bold"></div>
+      <div class="flex flex-wrap justify-center items-center mb-8">
+        <button class="simon-btn green" data-color="green"></button>
+        <button class="simon-btn red" data-color="red"></button>
+        <button class="simon-btn blue" data-color="blue"></button>
+        <button class="simon-btn yellow" data-color="yellow"></button>
+      </div>
+      <button id="simon-start-btn" class="glow-btn">Start Game</button>
+      <button class="mt-8 glow-btn" id="simon-back-btn">Back to Arcade</button>
+    </div>
+  </div>
+  <script>
+    // --- State Management ---
+    let currentState = 'main-menu';
+    function showScreen(screen) {
+      document.getElementById('main-menu').classList.add('hidden');
+      document.getElementById('rps-game').classList.add('hidden');
+      document.getElementById('tictactoe-game').classList.add('hidden');
+      document.getElementById('simon-says-game').classList.add('hidden');
+      document.getElementById(screen).classList.remove('hidden');
+      currentState = screen;
+    }
+    // --- Main Menu Navigation ---
+    document.querySelectorAll('.arcade-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const game = card.getAttribute('data-game');
+        if (game === 'rps') showScreen('rps-game');
+        if (game === 'tictactoe') showScreen('tictactoe-game');
+        if (game === 'simonsays') showScreen('simon-says-game');
+      });
+    });
+    document.getElementById('rps-back-btn').onclick = () => showScreen('main-menu');
+    document.getElementById('ttt-back-btn').onclick = () => showScreen('main-menu');
+    document.getElementById('simon-back-btn').onclick = () => showScreen('main-menu');
+
+    // --- Rock-Paper-Scissors ---
+    const rpsChoices = [
+      { name: 'Rock', emoji: '✊', color: '#00f0ff' },
+      { name: 'Paper', emoji: '✋', color: '#ffdd00' },
+      { name: 'Scissors', emoji: '✌️', color: '#ff00ff' }
+    ];
+    let rpsPlayerScore = 0, rpsComputerScore = 0;
+    const rpsChoicesContainer = document.getElementById('rps-choices-container');
+    const rpsResultDisplay = document.getElementById('rps-result-display');
+    const rpsPlayerScoreEl = document.getElementById('rps-player-score');
+    const rpsComputerScoreEl = document.getElementById('rps-computer-score');
+    const rpsPlayAgainBtn = document.getElementById('rps-play-again-btn');
+    const rpsConfettiContainer = document.getElementById('rps-confetti-container');
+    function renderRpsChoices(activeIndex = null, fadedIndices = []) {
+      rpsChoicesContainer.innerHTML = '';
+      rpsChoices.forEach((choice, idx) => {
+        const card = document.createElement('div');
+        card.className = 'choice-card flex flex-col items-center justify-center mx-2 min-w-[110px] min-h-[110px] transition-all duration-200 select-none';
+        card.style.boxShadow = `0 0 32px 0 ${choice.color}55, 0 0 0 4px ${choice.color}33`;
+        if (activeIndex === idx) card.classList.add('active', 'pop-bounce');
+        if (fadedIndices.includes(idx)) card.classList.add('faded');
+        card.innerHTML = `
+          <div class="choice-emoji" style="color:${choice.color}">${choice.emoji}</div>
+          <div class="choice-label">${choice.name}</div>
+        `;
+        card.addEventListener('mouseenter', () => card.classList.add('active'));
+        card.addEventListener('mouseleave', () => card.classList.remove('active'));
+        if (activeIndex === null) {
+          card.addEventListener('click', () => handleRpsPlayerChoice(idx));
+        }
+        rpsChoicesContainer.appendChild(card);
+      });
+    }
+    function handleRpsPlayerChoice(playerIdx) {
+      renderRpsChoices(playerIdx, [0,1,2].filter(i=>i!==playerIdx));
+      setTimeout(() => {
+        const computerIdx = Math.floor(Math.random() * 3);
+        renderRpsChoices(playerIdx, [0,1,2].filter(i=>i!==playerIdx && i!==computerIdx));
+        const cards = rpsChoicesContainer.children;
+        if (cards[computerIdx]) {
+          setTimeout(() => {
+            cards[computerIdx].classList.add('active', 'pop-bounce');
+          }, 100);
+        }
+        setTimeout(() => {
+          const result = getRpsResult(playerIdx, computerIdx);
+          showRpsResult(result, playerIdx, computerIdx);
+        }, 500);
+      }, 400);
+    }
+    function getRpsResult(player, computer) {
+      if (player === computer) return 'tie';
+      if (
+        (player === 0 && computer === 2) ||
+        (player === 1 && computer === 0) ||
+        (player === 2 && computer === 1)
+      ) return 'win';
+      return 'lose';
+    }
+    function showRpsResult(result, playerIdx, computerIdx) {
+      let text = '';
+      if (result === 'win') {
+        text = 'You Win!';
+        rpsPlayerScore++;
+        rpsResultDisplay.className = 'result-flash result-win mt-8 text-4xl font-bold';
+        launchRpsConfetti();
+      } else if (result === 'lose') {
+        text = 'You Lose!';
+        rpsComputerScore++;
+        rpsResultDisplay.className = 'result-flash result-lose mt-8 text-4xl font-bold';
+      } else {
+        text = 'It\'s a Tie!';
+        rpsResultDisplay.className = 'result-flash result-tie mt-8 text-4xl font-bold';
+      }
+      rpsPlayerScoreEl.textContent = rpsPlayerScore;
+      rpsComputerScoreEl.textContent = rpsComputerScore;
+      rpsResultDisplay.textContent = text;
+      const cards = rpsChoicesContainer.children;
+      for (let i = 0; i < 3; i++) {
+        cards[i].classList.remove('faded');
+        if (i !== playerIdx && i !== computerIdx) cards[i].classList.add('faded');
+      }
+      if (result === 'win') {
+        cards[playerIdx].style.animation = 'pop-bounce 0.7s cubic-bezier(.4,2,.6,1)';
+      } else if (result === 'lose') {
+        cards[computerIdx].style.animation = 'pop-bounce 0.7s cubic-bezier(.4,2,.6,1)';
+      }
+      rpsPlayAgainBtn.classList.remove('hidden');
+    }
+    rpsPlayAgainBtn.addEventListener('click', () => {
+      renderRpsChoices();
+      rpsResultDisplay.textContent = '';
+      rpsPlayAgainBtn.classList.add('hidden');
+    });
+    function launchRpsConfetti() {
+      for (let i = 0; i < 24; i++) {
+        const conf = document.createElement('div');
+        conf.className = 'confetti';
+        const colors = ['#ffdd00', '#00f0ff', '#ff00ff', '#fff', '#fbbf24', '#818cf8', '#f472b6'];
+        conf.style.background = colors[Math.floor(Math.random()*colors.length)];
+        conf.style.left = (50 + (Math.random()-0.5)*40) + '%';
+        conf.style.top = (30 + Math.random()*10) + '%';
+        conf.style.transform = `rotate(${Math.random()*360}deg)`;
+        rpsConfettiContainer.appendChild(conf);
+        setTimeout(() => conf.remove(), 1200);
+      }
+    }
+    // --- Tic-Tac-Toe ---
+    let tttBoard, tttCurrent, tttGameOver, tttWinLine, tttMode = null;
+    const tttStatus = document.getElementById('ttt-status');
+    const tttBoardEl = document.getElementById('ttt-board');
+    const tttPlayAgainBtn = document.getElementById('ttt-play-again-btn');
+    const tttModeSelect = document.getElementById('ttt-mode-select');
+    const tttMode1p = document.getElementById('ttt-mode-1p');
+    const tttMode2p = document.getElementById('ttt-mode-2p');
+    tttMode1p.onclick = () => { tttMode = '1p'; tttModeSelect.classList.add('hidden'); resetTtt(); };
+    tttMode2p.onclick = () => { tttMode = '2p'; tttModeSelect.classList.add('hidden'); resetTtt(); };
+    function resetTtt() {
+      tttBoard = Array(9).fill('');
+      tttCurrent = 'X';
+      tttGameOver = false;
+      tttWinLine = null;
+      renderTtt();
+      tttStatus.textContent = tttMode === '1p' ? `Your Turn (X)` : `Turn: ${tttCurrent}`;
+      tttPlayAgainBtn.classList.add('hidden');
+    }
+    function renderTtt() {
+      tttBoardEl.innerHTML = '';
+      for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'ttt-cell';
+        if (tttBoard[i]) cell.classList.add(tttBoard[i].toLowerCase());
+        if (tttWinLine && tttWinLine.includes(i)) cell.classList.add('winner');
+        cell.textContent = tttBoard[i];
+        cell.onclick = () => {
+          if (!tttBoard[i] && !tttGameOver) {
+            if (tttMode === '2p' || (tttMode === '1p' && tttCurrent === 'X')) {
+              tttBoard[i] = tttCurrent;
+              renderTtt();
+              const win = checkTttWin();
+              if (win) {
+                tttGameOver = true;
+                tttWinLine = win.line;
+                renderTtt();
+                drawTttWinLine(win.line);
+                tttStatus.textContent = `${tttCurrent} Wins!`;
+                tttPlayAgainBtn.classList.remove('hidden');
+              } else if (tttBoard.every(c => c)) {
+                tttGameOver = true;
+                tttStatus.textContent = `It's a Tie!`;
+                tttPlayAgainBtn.classList.remove('hidden');
+              } else {
+                tttCurrent = tttCurrent === 'X' ? 'O' : 'X';
+                tttStatus.textContent = tttMode === '1p' ? (tttCurrent === 'X' ? 'Your Turn (X)' : 'Computer Thinking...') : `Turn: ${tttCurrent}`;
+                if (tttMode === '1p' && tttCurrent === 'O' && !tttGameOver) {
+                  setTimeout(tttComputerMove, 600);
+                }
+              }
+            }
+          }
+        };
+        tttBoardEl.appendChild(cell);
+      }
+    }
+    function tttComputerMove() {
+      // Improved AI: win if possible, block if needed, else random
+      const empty = tttBoard.map((v,i) => v ? null : i).filter(v=>v!==null);
+      // 1. Try to win
+      for (const idx of empty) {
+        tttBoard[idx] = 'O';
+        if (checkTttWin() && checkTttWin().player === 'O') {
+          renderTtt();
+          const win = checkTttWin();
+          tttGameOver = true;
+          tttWinLine = win.line;
+          renderTtt();
+          drawTttWinLine(win.line);
+          tttStatus.textContent = `O Wins!`;
+          tttPlayAgainBtn.classList.remove('hidden');
+          return;
+        }
+        tttBoard[idx] = '';
+      }
+      // 2. Block X from winning
+      for (const idx of empty) {
+        tttBoard[idx] = 'X';
+        if (checkTttWin() && checkTttWin().player === 'X') {
+          tttBoard[idx] = 'O';
+          renderTtt();
+          tttCurrent = 'X';
+          tttStatus.textContent = 'Your Turn (X)';
+          return;
+        }
+        tttBoard[idx] = '';
+      }
+      // 3. Otherwise, pick random
+      if (empty.length === 0) return;
+      const move = empty[Math.floor(Math.random()*empty.length)];
+      tttBoard[move] = 'O';
+      renderTtt();
+      const win = checkTttWin();
+      if (win) {
+        tttGameOver = true;
+        tttWinLine = win.line;
+        renderTtt();
+        drawTttWinLine(win.line);
+        tttStatus.textContent = `O Wins!`;
+        tttPlayAgainBtn.classList.remove('hidden');
+      } else if (tttBoard.every(c => c)) {
+        tttGameOver = true;
+        tttStatus.textContent = `It's a Tie!`;
+        tttPlayAgainBtn.classList.remove('hidden');
+      } else {
+        tttCurrent = 'X';
+        tttStatus.textContent = 'Your Turn (X)';
+      }
+    }
+    function checkTttWin() {
+      const lines = [
+        [0,1,2],[3,4,5],[6,7,8],
+        [0,3,6],[1,4,7],[2,5,8],
+        [0,4,8],[2,4,6]
+      ];
+      for (const line of lines) {
+        const [a,b,c] = line;
+        if (tttBoard[a] && tttBoard[a] === tttBoard[b] && tttBoard[a] === tttBoard[c]) {
+          return {player: tttBoard[a], line};
+        }
+      }
+      return null;
+    }
+    function drawTttWinLine(line) {
+      const cells = tttBoardEl.children;
+      const rects = Array.from(line).map(i => cells[i].getBoundingClientRect());
+      const boardRect = tttBoardEl.getBoundingClientRect();
+      const [a, b, c] = line;
+      let x1 = rects[0].left + rects[0].width/2 - boardRect.left;
+      let y1 = rects[0].top + rects[0].height/2 - boardRect.top;
+      let x2 = rects[2].left + rects[2].width/2 - boardRect.left;
+      let y2 = rects[2].top + rects[2].height/2 - boardRect.top;
+      const lineDiv = document.createElement('div');
+      lineDiv.className = 'ttt-win-line';
+      lineDiv.style.position = 'absolute';
+      lineDiv.style.left = x1+'px';
+      lineDiv.style.top = y1+'px';
+      lineDiv.style.width = Math.hypot(x2-x1, y2-y1)+'px';
+      lineDiv.style.height = '6px';
+      lineDiv.style.transform = `rotate(${Math.atan2(y2-y1, x2-x1)}rad)`;
+      tttBoardEl.appendChild(lineDiv);
+    }
+    tttPlayAgainBtn.onclick = function() {
+      tttModeSelect.classList.remove('hidden');
+      tttMode = null;
+      tttStatus.textContent = '';
+      tttBoardEl.innerHTML = '';
+      tttPlayAgainBtn.classList.add('hidden');
+    };
+    // --- Simon Says ---
+    const simonColors = ['green','red','blue','yellow'];
+    const simonFrequencies = { green: 329.6, red: 261.6, blue: 392.0, yellow: 523.3 };
+    let simonSequence = [], simonPlayerIdx = 0, simonRound = 0, simonActive = false;
+    const simonBtns = Array.from(document.querySelectorAll('.simon-btn'));
+    const simonStatus = document.getElementById('simon-status');
+    const simonStartBtn = document.getElementById('simon-start-btn');
+    function playSimonSound(color) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = simonFrequencies[color];
+      g.gain.value = 0.18;
+      o.connect(g).connect(ctx.destination);
+      o.start();
+      setTimeout(() => { g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.08); o.stop(ctx.currentTime + 0.09); ctx.close(); }, 180);
+    }
+    function resetSimon() {
+      simonSequence = [];
+      simonPlayerIdx = 0;
+      simonRound = 0;
+      simonActive = false;
+      simonStatus.textContent = 'Press Start Game!';
+      simonStartBtn.classList.remove('hidden');
+      simonBtns.forEach(btn => btn.disabled = true);
+    }
+    simonStartBtn.onclick = () => {
+      simonSequence = [];
+      simonPlayerIdx = 0;
+      simonRound = 0;
+      simonActive = true;
+      simonStatus.textContent = 'Watch the sequence!';
+      simonStartBtn.classList.add('hidden');
+      nextSimonRound();
+    };
+    function nextSimonRound() {
+      simonSequence.push(simonColors[Math.floor(Math.random()*4)]);
+      simonRound++;
+      simonStatus.textContent = `Round ${simonRound}: Watch the sequence!`;
+      simonBtns.forEach(btn => btn.disabled = true);
+      let i = 0;
+      function flashNext() {
+        if (i < simonSequence.length) {
+          const btn = simonBtns.find(b => b.dataset.color === simonSequence[i]);
+          btn.classList.add('glow');
+          playSimonSound(simonSequence[i]);
+          setTimeout(() => {
+            btn.classList.remove('glow');
+            setTimeout(() => {
+              i++; flashNext();
+            }, 200);
+          }, 600);
+        } else {
+          simonStatus.textContent = `Now your turn!`;
+          simonBtns.forEach(btn => btn.disabled = false);
+          simonPlayerIdx = 0;
+        }
+      }
+      setTimeout(flashNext, 600);
+    }
+    simonBtns.forEach(btn => {
+      btn.onclick = () => {
+        if (!simonActive) return;
+        const color = btn.dataset.color;
+        playSimonSound(color);
+        if (color === simonSequence[simonPlayerIdx]) {
+          btn.classList.add('glow');
+          setTimeout(() => btn.classList.remove('glow'), 300);
+          simonPlayerIdx++;
+          if (simonPlayerIdx === simonSequence.length) {
+            simonStatus.textContent = 'Correct! Next round...';
+            simonBtns.forEach(btn => btn.disabled = true);
+            setTimeout(nextSimonRound, 1000);
+          }
+        } else {
+          simonStatus.textContent = 'Game Over! You reached round ' + simonRound;
+          simonActive = false;
+          simonStartBtn.classList.remove('hidden');
+          simonBtns.forEach(btn => btn.disabled = true);
+        }
+      };
+    });
+    // --- Init ---
+    showScreen('main-menu');
+    renderRpsChoices();
+    resetTtt();
+    resetSimon();
+  </script>
+</body>
+</html>
